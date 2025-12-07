@@ -1,0 +1,47 @@
+services:
+  web:
+    build: .
+    container_name: eduflip-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      - DB_HOST=db
+      - DB_USER=eduflip
+      - DB_PASS=eduflip2025
+      - DB_NAME=eduflipdb
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - eduflip-network
+
+  db:
+    image: mysql:8.0
+    container_name: eduflip-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: eduflip2025
+      MYSQL_DATABASE: eduflipdb
+      MYSQL_USER: eduflip
+      MYSQL_PASSWORD: eduflip2025
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - eduflip-network
+
+volumes:
+  db-data:
+
+networks:
+  eduflip-network:
+    driver: bridge
